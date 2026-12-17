@@ -18,8 +18,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->statefulApi();
-        
+        // The API authenticates with Sanctum Bearer tokens (see AuthController), so
+        // cookie-based "stateful" mode stays off; with it on, browser requests from
+        // the Vite dev server were rejected with 419 (CSRF token mismatch).
+
+        // This backend has no "login" web page (sign-in lives in the React app). Without
+        // this, a signed-out request from a browser tab crashed with
+        // "Route [login] not defined" instead of returning 401 JSON.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
+
         // Register route middleware aliases
         $middleware->alias([
             'photographer' => \App\Http\Middleware\EnsureUserIsPhotographer::class,

@@ -35,7 +35,6 @@ $randomEmail = "customer_$(Get-Random)@example.com"
 $customerBody = @{
     name = "Test Customer $(Get-Random -Maximum 1000)"
     email = $randomEmail
-    password = "MyV3ryStr0ng&P@ssw0rd!$(Get-Random)"
     phone = "+1234567890"
 } | ConvertTo-Json
 

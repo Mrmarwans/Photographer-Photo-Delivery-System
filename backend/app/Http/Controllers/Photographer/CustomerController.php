@@ -9,40 +9,41 @@ use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
 use App\Models\User;
 use App\Traits\ApiResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Throwable;
 
 class CustomerController extends Controller
 {
     use ApiResponse, AuthorizesRequests;
 
+    private const MAX_PER_PAGE = 100;
+
     /**
-     * Display a listing of customers for the authenticated photographer.
+     * List the authenticated photographer's customers.
      */
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Customer::class);
 
-        $perPage = $request->input('per_page', 15);
-        $search = $request->input('search');
+        $perPage = min(max((int) $request->input('per_page', 15), 1), self::MAX_PER_PAGE);
+        $search = trim((string) $request->input('search', ''));
 
-        $query = Customer::with(['user', 'projects'])
+        $query = Customer::with('user')
             ->where('photographer_id', $request->user()->id)
-            ->withCount(['projects', 'galleries']);
+            ->withCount(['projects', 'galleries'])
+            ->latest();
 
-        // Search by customer name or email
-        if ($search) {
+        if ($search !== '') {
+            // Grouped inside whereHas, so it can never widen the photographer filter above.
             $query->whereHas('user', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
-
-        // Sort by most recent first
-        $query->latest();
 
         $customers = $query->paginate($perPage);
 
@@ -60,172 +61,154 @@ class CustomerController extends Controller
     }
 
     /**
-     * Store a newly created customer.
+     * Add a customer. Customers sign in with an email code, so they have no password.
+     * If the email already belongs to a customer account (for example, a customer of
+     * another photographer), that account is linked instead of creating a duplicate.
      */
     public function store(StoreCustomerRequest $request): JsonResponse
     {
         $this->authorize('create', Customer::class);
 
-        try {
-            DB::beginTransaction();
+        $photographerId = $request->user()->id;
+        $existingUser = User::where('email', $request->email)->first();
 
-            // Create user account for customer
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => 'customer',
-                'email_verified_at' => now(), // Auto-verify for now
+        if ($existingUser && ! $existingUser->isCustomer()) {
+            return $this->validationErrorResponse([
+                'email' => ['This email belongs to a studio account and cannot be added as a customer.'],
             ]);
-
-            // Create customer record linked to photographer
-            $customer = Customer::create([
-                'photographer_id' => $request->user()->id,
-                'user_id' => $user->id,
-                'phone' => $request->phone,
-            ]);
-
-            // Load relationships
-            $customer->load(['user', 'projects']);
-            $customer->loadCount(['projects', 'galleries']);
-
-            DB::commit();
-
-            return $this->createdResponse(
-                new CustomerResource($customer),
-                'Customer created successfully'
-            );
-        } catch (\Exception $e) {
-            DB::rollBack();
-            
-            return $this->errorResponse(
-                'Failed to create customer: ' . $e->getMessage(),
-                500
-            );
         }
+
+        if ($existingUser && Customer::where('photographer_id', $photographerId)->where('user_id', $existingUser->id)->exists()) {
+            return $this->validationErrorResponse([
+                'email' => ['This customer is already in your list.'],
+            ]);
+        }
+
+        try {
+            $customer = DB::transaction(function () use ($request, $existingUser, $photographerId) {
+                $user = $existingUser ?? User::create([
+                    'name' => $request->name,
+                    'email' => $request->email,
+                    'password' => null,
+                    'role' => 'customer',
+                ]);
+
+                return Customer::create([
+                    'photographer_id' => $photographerId,
+                    'user_id' => $user->id,
+                    'phone' => $request->phone,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two identical requests arrived at the same time; the first one won.
+            return $this->validationErrorResponse([
+                'email' => ['This customer is already in your list.'],
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->errorResponse('Could not save the customer. Please try again.', 500);
+        }
+
+        $customer->load('user')->loadCount(['projects', 'galleries']);
+
+        return $this->createdResponse(new CustomerResource($customer), 'Customer created successfully');
     }
 
     /**
-     * Display the specified customer.
+     * Show one of the photographer's customers.
      */
-    public function show(Request $request, Customer $customer): JsonResponse
+    public function show(Customer $customer): JsonResponse
     {
         $this->authorize('view', $customer);
 
-        $customer->load(['user', 'projects.gallery', 'galleries']);
-        $customer->loadCount(['projects', 'galleries']);
+        $customer->load('user')->loadCount(['projects', 'galleries']);
 
-        return $this->successResponse(
-            new CustomerResource($customer),
-            'Customer retrieved successfully'
-        );
+        return $this->successResponse(new CustomerResource($customer), 'Customer retrieved successfully');
     }
 
     /**
-     * Update the specified customer.
+     * Update a customer's name, email or phone.
      */
     public function update(UpdateCustomerRequest $request, Customer $customer): JsonResponse
     {
         $this->authorize('update', $customer);
 
-        try {
-            DB::beginTransaction();
+        $user = $customer->user;
+        $userUpdates = array_filter(
+            $request->only(['name', 'email']),
+            fn ($value, $field) => $value !== $user->{$field},
+            ARRAY_FILTER_USE_BOTH
+        );
 
-            // Update customer's user account if name or email changed
-            if ($request->has('name') || $request->has('email') || $request->has('password')) {
-                $userUpdates = [];
-                
-                if ($request->has('name')) {
-                    $userUpdates['name'] = $request->name;
-                }
-                
-                if ($request->has('email')) {
-                    $userUpdates['email'] = $request->email;
-                }
-                
-                if ($request->filled('password')) {
-                    $userUpdates['password'] = Hash::make($request->password);
-                }
-                
-                if (!empty($userUpdates)) {
-                    $customer->user->update($userUpdates);
-                }
-            }
-
-            // Update customer phone
-            if ($request->has('phone')) {
-                $customer->update([
-                    'phone' => $request->phone,
-                ]);
-            }
-
-            // Reload relationships
-            $customer->load(['user', 'projects']);
-            $customer->loadCount(['projects', 'galleries']);
-
-            DB::commit();
-
-            return $this->successResponse(
-                new CustomerResource($customer),
-                'Customer updated successfully'
-            );
-        } catch (\Exception $e) {
-            DB::rollBack();
-            
+        // The email decides who can open galleries with a one-time code. If this customer
+        // account is shared with another photographer, changing it here would also change
+        // who can open that photographer's galleries, so it is not allowed.
+        if ($userUpdates !== [] && $this->isSharedWithAnotherPhotographer($customer)) {
             return $this->errorResponse(
-                'Failed to update customer: ' . $e->getMessage(),
-                500
+                'This customer is also linked to another studio, so their name and email cannot be changed here.',
+                422
             );
         }
+
+        try {
+            DB::transaction(function () use ($request, $customer, $user, $userUpdates) {
+                if ($userUpdates !== []) {
+                    $user->update($userUpdates);
+                }
+
+                if ($request->has('phone')) {
+                    $customer->update(['phone' => $request->phone]);
+                }
+            });
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->errorResponse('Could not update the customer. Please try again.', 500);
+        }
+
+        $customer->load('user')->loadCount(['projects', 'galleries']);
+
+        return $this->successResponse(new CustomerResource($customer), 'Customer updated successfully');
     }
 
     /**
-     * Remove the specified customer.
+     * Remove a customer from the photographer's list. The customer's user account is
+     * kept, because it may be linked to other photographers and to activity history.
      */
-    public function destroy(Request $request, Customer $customer): JsonResponse
+    public function destroy(Customer $customer): JsonResponse
     {
         $this->authorize('delete', $customer);
 
-        try {
-            DB::beginTransaction();
-
-            // Check if customer has projects
-            if ($customer->projects()->count() > 0) {
-                return $this->errorResponse(
-                    'Cannot delete customer with existing projects. Please delete projects first.',
-                    422
-                );
-            }
-
-            // Check if customer has gallery access
-            if ($customer->galleryAccess()->count() > 0) {
-                return $this->errorResponse(
-                    'Cannot delete customer with gallery access. Please revoke access first.',
-                    422
-                );
-            }
-
-            // Delete customer record
-            $customer->delete();
-
-            // Optionally delete the user account
-            // Note: Be careful with this - consider soft deletes or keeping the user account
-            // For now, we'll keep the user account for data integrity
-            // $customer->user->delete();
-
-            DB::commit();
-
-            return $this->successResponse(
-                null,
-                'Customer deleted successfully'
-            );
-        } catch (\Exception $e) {
-            DB::rollBack();
-            
+        if ($customer->projects()->exists()) {
             return $this->errorResponse(
-                'Failed to delete customer: ' . $e->getMessage(),
-                500
+                'Cannot delete customer with existing projects. Please delete projects first.',
+                422
             );
         }
+
+        if ($customer->galleryAccess()->exists()) {
+            return $this->errorResponse(
+                'Cannot delete customer with gallery access. Please revoke access first.',
+                422
+            );
+        }
+
+        try {
+            $customer->delete();
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->errorResponse('Could not delete the customer. Please try again.', 500);
+        }
+
+        return $this->successResponse(null, 'Customer deleted successfully');
+    }
+
+    private function isSharedWithAnotherPhotographer(Customer $customer): bool
+    {
+        return Customer::where('user_id', $customer->user_id)
+            ->where('photographer_id', '!=', $customer->photographer_id)
+            ->exists();
     }
 }

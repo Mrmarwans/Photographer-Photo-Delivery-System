@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { AppRouter } from '@/app/router'
 
 function renderAt(path: string) {
@@ -15,10 +15,13 @@ function renderAt(path: string) {
   )
 }
 
-describe('Phase 1 foundation shells', () => {
-  it('renders the isolated photographer shell', () => {
+afterEach(() => localStorage.clear())
+
+describe('App shells', () => {
+  it('sends a signed-out photographer to the sign-in screen', () => {
     renderAt('/studio')
-    expect(screen.getByRole('heading', { name: 'Studio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Customers' })).not.toBeInTheDocument()
   })
 
   it('renders the isolated customer shell', () => {

@@ -3,17 +3,24 @@ import {
   CustomerFoundationView,
   CustomerShell,
 } from '@/features/customer/CustomerShell'
-import {
-  PhotographerFoundationView,
-  PhotographerShell,
-} from '@/features/photographer/PhotographerShell'
+import { LoginPage } from '@/features/photographer/auth/LoginPage'
+import { RequireAuth } from '@/features/photographer/auth/RequireAuth'
+import { CustomersPage } from '@/features/photographer/customers/CustomersPage'
+import { NewCustomerPage } from '@/features/photographer/customers/NewCustomerPage'
+import { PhotographerShell } from '@/features/photographer/PhotographerShell'
 
 export function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/studio" replace />} />
       <Route path="/studio" element={<PhotographerShell />}>
-        <Route index element={<PhotographerFoundationView />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route element={<RequireAuth />}>
+          {/* The dashboard arrives in a later phase; until then, start at Customers. */}
+          <Route index element={<Navigate to="customers" replace />} />
+          <Route path="customers" element={<CustomersPage />} />
+          <Route path="customers/new" element={<NewCustomerPage />} />
+        </Route>
       </Route>
       <Route path="/gallery" element={<CustomerShell />}>
         <Route index element={<CustomerFoundationView />} />
