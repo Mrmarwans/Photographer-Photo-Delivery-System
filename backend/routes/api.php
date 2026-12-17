@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Photographer\CustomerController;
+use App\Http\Controllers\Photographer\ProjectController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\Route;
 // Public routes (no authentication required)
 Route::prefix('auth')->group(function () {
     // Photographer authentication
-    Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
     
     // Customer OTP authentication (Phase 10)
@@ -30,6 +30,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/sign-out', [AuthController::class, 'logout']); // Alias for logout
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/refresh', [AuthController::class, 'refresh']);
     });
@@ -41,13 +42,7 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
     Route::apiResource('customers', CustomerController::class);
     
     // Project management (Phase 6)
-    // Route::post('/logout', [AuthController::class, 'logout']);
-    // Route::get('/me', [AuthController::class, 'me']);
-    
-    // Customer management (Phase 5)
-    // Route::apiResource('customers', CustomerController::class);
-    
-    // Project management (Phase 6)
+    Route::apiResource('projects', ProjectController::class);
     // Route::apiResource('projects', ProjectController::class);
     
     // Google Drive integration (Phase 7)
@@ -88,10 +83,6 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
 
 // Customer protected routes
 Route::prefix('customer')->middleware(['auth:sanctum', 'customer'])->group(function () {
-    // Customer authentication (Phase 10)
-    // Route::post('/logout', [CustomerAuthController::class, 'logout']);
-    // Route::get('/me', [CustomerAuthController::class, 'me']);
-    
     // Customer gallery access (Phase 11)
     // Route::get('/galleries', [CustomerGalleryController::class, 'index']);
     // Route::get('/galleries/{gallery}', [CustomerGalleryController::class, 'show']);
@@ -109,18 +100,4 @@ Route::get('/health', function () {
         'message' => 'API is running',
         'timestamp' => now()->toIso8601String(),
     ]);
-});
-
-// Test API Response Trait
-Route::get('/test-response', function () {
-    return (new class {
-        use App\Traits\ApiResponse;
-        
-        public function test() {
-            return $this->successResponse(
-                ['test' => 'data', 'models' => 10],
-                'API Response Trait is working'
-            );
-        }
-    })->test();
 });

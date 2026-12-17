@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Customer;
+use App\Models\Project;
 use App\Policies\CustomerPolicy;
+use App\Policies\ProjectPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,5 +25,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Customer::class, CustomerPolicy::class);
+        Gate::policy(Project::class, ProjectPolicy::class);
     }
 }
