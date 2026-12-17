@@ -19,6 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
+        
+        // Register route middleware aliases
+        $middleware->alias([
+            'photographer' => \App\Http\Middleware\EnsureUserIsPhotographer::class,
+            'customer' => \App\Http\Middleware\EnsureUserIsCustomer::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Handle authentication errors (401)

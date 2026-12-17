@@ -25,6 +25,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -80,5 +81,21 @@ class User extends Authenticatable
     public function hasActiveDriveConnection(): bool
     {
         return $this->googleDriveConnection()->where('status', 'active')->exists();
+    }
+
+    /**
+     * Check if user is a photographer.
+     */
+    public function isPhotographer(): bool
+    {
+        return $this->role === 'photographer';
+    }
+
+    /**
+     * Check if user is a customer.
+     */
+    public function isCustomer(): bool
+    {
+        return $this->role === 'customer';
     }
 }

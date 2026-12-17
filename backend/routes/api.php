@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Photographer\CustomerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,18 +17,30 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes (no authentication required)
 Route::prefix('auth')->group(function () {
-    // Photographer authentication (Phase 4)
-    // Route::post('/login', [AuthController::class, 'login']); 
-    // Route::post('/register', [AuthController::class, 'register']);
+    // Photographer authentication
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
     
     // Customer OTP authentication (Phase 10)
     // Route::post('/customer/request-otp', [CustomerAuthController::class, 'requestOtp']);
     // Route::post('/customer/verify-otp', [CustomerAuthController::class, 'verifyOtp']);
 });
 
+// Authenticated routes (both photographer and customer)
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::prefix('auth')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/refresh', [AuthController::class, 'refresh']);
+    });
+});
+
 // Photographer protected routes
-Route::prefix('photographer')->middleware(['auth:sanctum'])->group(function () {
-    // Authentication (Phase 4)
+Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->group(function () {
+    // Customer management (Phase 5)
+    Route::apiResource('customers', CustomerController::class);
+    
+    // Project management (Phase 6)
     // Route::post('/logout', [AuthController::class, 'logout']);
     // Route::get('/me', [AuthController::class, 'me']);
     
@@ -73,7 +87,7 @@ Route::prefix('photographer')->middleware(['auth:sanctum'])->group(function () {
 });
 
 // Customer protected routes
-Route::prefix('customer')->middleware(['auth:sanctum'])->group(function () {
+Route::prefix('customer')->middleware(['auth:sanctum', 'customer'])->group(function () {
     // Customer authentication (Phase 10)
     // Route::post('/logout', [CustomerAuthController::class, 'logout']);
     // Route::get('/me', [CustomerAuthController::class, 'me']);
