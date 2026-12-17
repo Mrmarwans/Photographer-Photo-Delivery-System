@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo Delivery: Interactive Prototype</title>
+<meta name="claude:search" content="Interactive prototype of a photographer photo delivery app. A photographer signs in, adds customers, uploads photos with simulated progress, publishes a gallery. A customer verifies with an email code, views a photo grid and viewer, and downloads a ZIP. Similar to private client gallery services.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:wght@500&display=swap">
+<style>
+:root{--bg:#FAF9F7;--surface:#fff;--sub:#F2F0EC;--line:#E4E1DB;--text:#1C1B19;--muted:#5E5A53;--accent:#7A5C2E;--accent-bg:#F3EBDD;--ok:#276749;--ok-bg:#E6F2EA;--err:#B42318;--err-bg:#FCE9E7;--warn:#8A5A00;--warn-bg:#FBF1DC;--info:#1F5A8A;--info-bg:#E4EEF7;--btn:#1C1B19;--btn-text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171614;--surface:#211F1C;--sub:#2B2926;--line:#3A3733;--text:#F2F0EC;--muted:#B5B0A6;--accent:#D8B57A;--accent-bg:#3A3022;--ok:#7BD0A0;--ok-bg:#1E3A2B;--err:#FF9B91;--err-bg:#4A2320;--warn:#F0C070;--warn-bg:#3F3015;--info:#8DC3F0;--info-bg:#1D3347;--btn:#F2F0EC;--btn-text:#1C1B19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171614;--surface:#211F1C;--sub:#2B2926;--line:#3A3733;--text:#F2F0EC;--muted:#B5B0A6;--accent:#D8B57A;--accent-bg:#3A3022;--ok:#7BD0A0;--ok-bg:#1E3A2B;--err:#FF9B91;--err-bg:#4A2320;--warn:#F0C070;--warn-bg:#3F3015;--info:#8DC3F0;--info-bg:#1D3347;--btn:#F2F0EC;--btn-text:#1C1B19;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:400 16px/24px Inter,system-ui,sans-serif}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0}
+h1{font-size:32px;line-height:40px}h2{font-size:24px;line-height:32px}
+p{margin:0}.muted{color:var(--muted);font-size:14px;line-height:20px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{height:44px;padding:0 20px;border-radius:8px;border:1px solid var(--btn);background:var(--btn);color:var(--btn-text);font-size:14px;font-weight:500}
+.btn.sec{background:var(--surface);color:var(--text);border-color:var(--line)}
+.btn.sm{height:36px;padding:0 14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{border:0;background:none;color:var(--accent);font-size:14px;font-weight:500;padding:0;min-height:44px}
+label{display:block;font-size:14px;font-weight:500;margin:16px 0 6px}
+input.f{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--surface)}
+.err{color:var(--err);font-size:13px;margin-top:6px;min-height:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid currentColor}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-err{background:var(--err-bg);color:var(--err)}.b-info{background:var(--info-bg);color:var(--info)}.b-pend{background:var(--sub);color:var(--muted)}
+.b-ok::before{background:currentColor}.b-err::before{border-radius:2px}
+.banner{padding:12px 16px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:14px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:16px 0}
+.banner.ok{background:var(--ok-bg);color:var(--ok)}
+.demo{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+.tab{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500}
+.tab[aria-pressed="true"]{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
+.app{display:none}.app.on{display:block}
+.pg.on{display:flex;min-height:calc(100vh - 53px)}
+.side{width:240px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.brand{font:500 22px Newsreader,Georgia,serif;margin:0 12px 24px}
+.nav{height:44px;text-align:left;border:0;background:none;border-radius:8px;padding:0 12px;font-size:14px;font-weight:500}
+.nav[aria-current="page"]{background:var(--accent-bg);color:var(--accent)}
+.drive{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;font-size:13px}
+.main{flex:1;min-width:0;padding:32px 40px}
+.screen{display:none;max-width:960px}.screen.on{display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:20px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.li:last-child{border:0}
+.center{max-width:420px;margin:80px auto 0;padding:0 16px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;background:var(--btn);width:0;transition:width .2s ease-out}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:20px}
+.t{height:110px;border-radius:4px;border:0}
+.jr{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.jr button{flex:1 1 var(--w);height:190px;border:0;border-radius:4px;min-width:120px}
+.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar b{font:500 20px Newsreader,Georgia,serif}
+.cmain{max-width:1200px;margin:0 auto;padding:32px 24px}
+.hero{height:220px;max-width:480px;margin:0 auto 24px;border-radius:4px;background:#C4B8A6}
+.otp{display:flex;gap:8px;margin:24px 0}
+.otp input{width:100%;min-width:0;height:56px;text-align:center;font-size:20px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+dialog{border:0;border-radius:12px;padding:32px;max-width:480px;width:calc(100% - 32px);background:var(--surface);color:var(--text);box-shadow:0 16px 48px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,19,17,.55)}
+.acts{display:flex;justify-content:flex-end;gap:12px;margin-top:24px;flex-wrap:wrap}
+.viewer{position:fixed;inset:0;z-index:50;background:#111110;color:#F2F0EC;display:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.viewer.on{display:block}
+.vbar{height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:14px}
+.vbtn{height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid #6B665D;background:transparent;color:#F2F0EC;font-size:14px}
+.vimg{position:absolute;left:72px;right:72px;top:72px;bottom:24px;border-radius:4px}
+.nxt{position:absolute;top:50%;width:48px;height:48px;border-radius:24px;border:1px solid #6B665D;background:#1C1B19;color:#F2F0EC;font-size:20px;transform:translateY(-50%)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--btn);color:var(--btn-text);padding:12px 20px;border-radius:8px;font-size:14px;z-index:60;display:none}
+.toast.on{display:block}
+@media (max-width:760px){
+.pg.on{flex-direction:column}.side{width:100%;flex-direction:row;overflow-x:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line);align-items:center}
+.brand,.drive{display:none}.nav{white-space:nowrap}.main{padding:24px 16px}h1{font-size:26px;line-height:34px}.vimg{left:8px;right:8px}.nxt{top:auto;bottom:40px}}
+.screen.on{animation:fade .25s ease-out}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.ok-mark{width:56px;height:56px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.screen.on{animation:none}}
+</style>
+</head>
+<body>
+<div class="demo"><span class="muted">Prototype view:</span>
+<button class="tab" id="tabP" aria-pressed="true">Photographer app</button>
+<button class="tab" id="tabC" aria-pressed="false">Customer app</button></div>
+
+<!-- PHOTOGRAPHER -->
+<div class="app pg on" id="pg">
+<aside class="side"><div class="brand">Studio</div>
+<button class="nav" data-go="p:dash">Dashboard</button><button class="nav" data-go="p:cust">Customers</button><button class="nav" data-go="p:proj">Projects</button><button class="nav" data-go="p:drive">Google Drive</button>
+<div class="drive"><b id="driveLbl">Drive connected</b><div class="muted">studio@gmail.com</div></div></aside>
+<main class="main">
+
+<section class="screen" id="p-login"><div class="center"><h1>Sign in</h1>
+<label for="em">Email</label><input class="f" id="em" value="studio@example.com">
+<label for="pw">Password</label><input class="f" id="pw" type="password" value="password">
+<div style="margin-top:24px"><button class="btn" style="width:100%" data-go="p:dash">Sign in</button></div></div></section>
+
+<section class="screen" id="p-dash"><h1>Dashboard</h1>
+<div class="banner" id="driveBanner" hidden><span>Google Drive is not connected. Uploads are paused.</span><button class="btn sm sec" data-go="p:drive">Connect</button></div>
+<p class="muted" style="margin-top:24px">Recent projects</p>
+<div class="list"><div class="li"><button class="link" data-go="p:gal">Smith Wedding</button><span class="badge b-pend" id="pb1">Draft</span></div>
+<div class="li"><span>Lee Portraits</span><span class="badge b-ok">Published</span></div></div></section>
+
+<section class="screen" id="p-cust"><div class="row"><h1>Customers</h1><button class="btn" data-go="p:newc">Add customer</button></div>
+<div class="list" id="custList"><div class="li"><span>A. Smith · a.smith@mail.com</span><span class="muted">1 project</span></div></div></section>
+
+<section class="screen" id="p-newc"><h1>New customer</h1><div style="max-width:420px">
+<label for="cn">Name</label><input class="f" id="cn" placeholder="Full name"><label for="ce">Email</label><input class="f" id="ce" placeholder="name@example.com">
+<div class="muted" style="margin-top:6px">Used to verify gallery access.</div><div class="err" id="cerr" role="alert"></div>
+<div class="acts" style="justify-content:flex-start"><button class="btn sec" data-go="p:cust">Cancel</button><button class="btn" id="saveC">Save</button></div></div></section>
+
+<section class="screen" id="p-proj"><div class="row"><h1>Projects</h1></div>
+<div class="list"><div class="li"><button class="link" data-go="p:gal">Smith Wedding · A. Smith</button><span class="badge b-pend pbadge">Draft</span></div></div></section>
+
+<section class="screen" id="p-gal"><p class="muted">Projects / Smith Wedding</p>
+<div class="row" style="margin:8px 0 20px"><h1>Smith Wedding</h1><span class="badge b-pend pbadge">Draft</span></div>
+<div class="row" style="justify-content:flex-start"><button class="btn" id="upBtn">Upload photos</button><button class="btn sec" data-go="p:prev">Preview</button><button class="btn sec" data-go="p:inv">Invitation status</button></div>
+<p class="muted" id="galCount" style="margin-top:20px">No photos yet. Choose Upload photos to start.</p><div class="grid" id="galGrid"></div></section>
+
+<section class="screen" id="p-upl"><h1>Uploading photos</h1><p class="muted" id="upTxt" aria-live="polite" style="margin-top:4px">0 of 6 complete</p>
+<div class="bar"><i id="upBar"></i></div><div class="list" id="upRows"></div>
+<div class="acts" style="justify-content:flex-start"><button class="btn sec" data-go="p:gal">Back to gallery</button><button class="btn" id="toPrev" hidden data-go="p:prev">Preview gallery</button></div></section>
+
+<section class="screen" id="p-prev"><div class="banner ok" style="margin-top:0"><span>Viewing as the customer sees it.</span><span class="row"><button class="btn sm sec" data-go="p:gal">Back to edit</button><button class="btn sm" id="pubBtn">Publish</button></span></div>
+<h1>Smith Wedding</h1><div class="grid" id="prevGrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))"></div></section>
+
+<section class="screen" id="p-inv"><h1>Invitation status</h1><p style="margin-top:20px">Recipient: a.smith@mail.com</p><p id="invTxt" style="margin-top:4px"></p>
+<div class="acts" style="justify-content:flex-start"><button class="btn sec" data-go="p:gal">Back to gallery</button></div></section>
+
+<section class="screen" id="p-drive"><h1>Google Drive</h1><p id="driveTxt" style="margin-top:20px"></p>
+<div class="acts" style="justify-content:flex-start"><button class="btn" id="driveBtn"></button></div></section>
+</main></div>
+
+<!-- CUSTOMER -->
+<div class="app" id="cu">
+<div class="topbar"><b>Studio Name</b><button class="link" id="signOut" hidden data-go="c:land">Sign out</button></div>
+<div class="cmain">
+<section class="screen" id="c-land" style="text-align:center;margin:40px auto 0"><div class="hero" role="img" aria-label="Gallery cover placeholder"></div><h1>Smith Wedding</h1>
+<p class="muted" style="max-width:420px;margin:12px auto 24px;font-size:16px;line-height:24px">Shared by Studio Name. This gallery is private. We’ll email you a code to confirm it’s you.</p><button class="btn" data-go="c:email">View gallery</button></section>
+
+<section class="screen" id="c-email"><div class="center"><h1>Confirm your email</h1><p class="muted" style="margin-top:8px">No account or Google login needed.</p>
+<label for="cem">Email</label><input class="f" id="cem" value="a.smith@mail.com"><div class="err" id="cemErr" role="alert"></div>
+<div style="margin-top:16px"><button class="btn" style="width:100%" id="sendCode">Send code</button></div></div></section>
+
+<section class="screen" id="c-otp"><div class="center"><h1>Enter your code</h1><p class="muted" style="margin-top:8px">Sent to a•••@mail.com. Demo code: 472913</p>
+<div class="otp" id="otp"></div><div class="err" id="otpErr" role="alert"></div>
+<button class="btn" style="width:100%" id="verify">Verify</button><div style="margin-top:12px;display:flex;gap:20px;flex-wrap:wrap"><button class="link" data-go="c:email">Use a different email</button><button class="link" id="resend">Resend code</button></div></div></section>
+
+<section class="screen" id="c-ok" style="text-align:center"><div class="center"><div class="ok-mark" aria-hidden="true">✓</div><h1>You’re verified</h1><p class="muted" style="margin-top:8px" role="status">Opening your gallery…</p></div></section>
+
+<section class="screen" id="c-dash"><h1>Your galleries</h1><div style="width:min(320px,100%);margin-top:24px"><button data-go="c:gal" style="width:100%;border:0;background:none;padding:0;text-align:left"><div class="t" style="height:200px;background:#C4B8A6"></div><div style="font-weight:500;margin-top:12px">Smith Wedding</div><div class="muted">12 June 2026 · 59 photos</div></button></div></section>
+
+<section class="screen" id="c-gal" style="max-width:none"><div class="banner ok" id="gWelcome" style="margin:0 0 12px" hidden><span>Welcome, A. Smith. This gallery was shared with a.smith@mail.com.</span></div>
+<button class="link" data-go="c:dash">‹ Your galleries</button>
+<div class="row" style="margin-top:8px"><div><h1>Smith Wedding</h1><p class="muted">12 June 2026 · 59 photos</p></div><button class="btn" id="dlAll">Download all (ZIP)</button></div>
+<div class="jr" id="jr"></div></section>
+</div></div>
+
+<div class="viewer" id="viewer" role="dialog" aria-label="Photo viewer"><div class="vbar"><span id="vCount"></span><span class="row"><button class="vbtn" id="vDl">Download</button><button class="vbtn" id="vClose" aria-label="Close">✕</button></span></div>
+<div class="vimg" id="vImg"></div><button class="nxt" id="vPrev" style="left:16px" aria-label="Previous photo">‹</button><button class="nxt" id="vNext" style="right:16px" aria-label="Next photo">›</button></div>
+
+<dialog id="pubDlg"><h2>Publish “Smith Wedding”?</h2><p class="muted" style="margin-top:12px;font-size:16px;line-height:24px">Photos become visible to a.smith@mail.com, who confirms with a one-time code.</p>
+<div class="acts"><button class="btn sec" id="pubNo">Cancel</button><button class="btn" id="pubYes">Publish gallery</button></div></dialog>
+<dialog id="dlDlg"><h2>Download all photos?</h2><p class="muted" style="margin-top:12px;font-size:16px;line-height:24px">59 photos as one ZIP file (about 1.2 GB).</p>
+<div class="acts"><button class="btn sec" id="dlNo">Cancel</button><button class="btn" id="dlYes">Download</button></div></dialog>
+<dialog id="dlProg"><h2 id="dlT">Preparing your download</h2><div class="bar"><i id="dlBar"></i></div><p class="muted" id="dlTxt" aria-live="polite" style="margin-top:12px">Preparing ZIP…</p></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const COL=["#D9CDBB","#C4B8A6","#B7A88F","#E0D5C4","#A99B86","#CFC3AF","#BDAF99","#D6C9B3"];
+const st={driveOk:true,pub:false,uploaded:0,pTimer:null};
+let toastT;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2500)}
+function go(k){const [app,id]=k.split(":");const scope=app==="p"?"#pg":"#cu";
+ $$(scope+" .screen").forEach(s=>s.classList.toggle("on",s.id===app+"-"+id));
+ if(app==="p"){$$(".nav").forEach(n=>n.removeAttribute("aria-current"));const key=({newc:"cust",gal:"proj",upl:"proj",prev:"proj",inv:"proj"})[id]||id;const n=$('.nav[data-go="p:'+key+'"]');if(n)n.setAttribute("aria-current","page");
+  if(id==="dash")$("#driveBanner").hidden=st.driveOk; if(id==="drive")renderDrive(); if(id==="inv")$("#invTxt").textContent=st.pub?"Status: Invitation sent to a.smith@mail.com":"Status: Not sent. Publish the gallery first.";}
+ else{$("#signOut").hidden=!["dash","gal"].includes(id);}
+ scrollTo(0,0)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+function mode(m){$("#pg").classList.toggle("on",m==="p");$("#cu").classList.toggle("on",m==="c");$("#tabP").setAttribute("aria-pressed",m==="p");$("#tabC").setAttribute("aria-pressed",m==="c");go(m==="p"?"p:login":"c:land")}
+$("#tabP").onclick=()=>mode("p");$("#tabC").onclick=()=>mode("c");
+
+/* photographer */
+$("#saveC").onclick=()=>{const n=$("#cn").value.trim(),m=$("#ce").value.trim();
+ if(!n||!/^\S+@\S+\.\S+$/.test(m)){$("#cerr").textContent="Enter a name and a complete email address.";return}
+ $("#cerr").textContent="";const d=document.createElement("div");d.className="li";d.innerHTML='<span></span><span class="muted">0 projects</span>';d.firstChild.textContent=n+" · "+m;$("#custList").appendChild(d);
+ $("#cn").value=$("#ce").value="";go("p:cust");toast("Customer saved.")};
+function renderDrive(){$("#driveTxt").textContent=st.driveOk?"Connected as studio@gmail.com. Originals are stored in your Drive.":"Not connected. Uploads are paused until you connect.";$("#driveBtn").textContent=st.driveOk?"Disconnect (demo)":"Connect Google Drive";$("#driveLbl").textContent=st.driveOk?"Drive connected":"Drive not connected"}
+$("#driveBtn").onclick=()=>{st.driveOk=!st.driveOk;renderDrive();toast(st.driveOk?"Google Drive connected.":"Google Drive disconnected.")};
+function tiles(el,n){el.innerHTML="";for(let i=0;i<n;i++){const d=document.createElement("div");d.className="t";d.style.background=COL[i%8];el.appendChild(d)}}
+function refreshGal(){const n=st.uploaded;$("#galCount").textContent=n?n+" photos uploaded":"No photos yet. Choose Upload photos to start.";tiles($("#galGrid"),n);tiles($("#prevGrid"),n)}
+$("#upBtn").onclick=()=>{if(!st.driveOk){toast("Connect Google Drive to upload.");go("p:drive");return}
+ go("p:upl");$("#toPrev").hidden=true;const names=["IMG_0412","IMG_0413","IMG_0414","IMG_0415","IMG_0416","IMG_0417"];let p=0;const rows=$("#upRows");rows.innerHTML="";
+ names.forEach(n=>{const d=document.createElement("div");d.className="li";d.innerHTML='<span>'+n+'.jpg</span><span class="badge b-pend">Pending</span>';rows.appendChild(d)});
+ clearInterval(st.pTimer);st.pTimer=setInterval(()=>{p=Math.min(100,p+5);$("#upBar").style.width=p+"%";const per=100/6;let done=0;
+  [...rows.children].forEach((r,i)=>{const b=r.lastChild;const a=i*per,z=(i+1)*per;let k=p>=z?["Completed","b-ok"]:(p>a?["Processing","b-info"]:["Pending","b-pend"]);if(p>=z)done++;b.textContent=k[0];b.className="badge "+k[1]});
+  $("#upTxt").textContent=done+" of 6 complete";
+  if(p>=100){clearInterval(st.pTimer);st.uploaded=6;refreshGal();$("#toPrev").hidden=false;toast("Upload complete.")}},250)};
+function pubUI(){$$(".pbadge,#pb1").forEach(b=>{b.textContent=st.pub?"Published":"Draft";b.className="badge "+(st.pub?"b-ok":"b-pend")+(b.classList.contains("pbadge")?" pbadge":"")})}
+$("#pubBtn").onclick=()=>{if(!st.uploaded){toast("Upload photos before publishing.");return}$("#pubDlg").showModal()};
+$("#pubNo").onclick=()=>$("#pubDlg").close();
+$("#pubYes").onclick=()=>{$("#pubDlg").close();st.pub=true;pubUI();go("p:inv");toast("Gallery published.")};
+
+/* customer */
+$("#sendCode").onclick=()=>{const m=$("#cem").value.trim();if(!/^\S+@\S+\.\S+$/.test(m)){$("#cemErr").textContent="Enter a complete email address.";return}
+ if(m.toLowerCase()!=="a.smith@mail.com"){$("#cemErr").textContent="This email doesn’t have access to this gallery.";return}
+ $("#cemErr").textContent="";const sb=$("#sendCode");sb.disabled=true;sb.textContent="Sending code…";
+ setTimeout(()=>{sb.disabled=false;sb.textContent="Send code";clearOtp();go("c:otp");$("#otp input").focus();toast("Code sent to a•••@mail.com")},700)};
+const otp=$("#otp");for(let i=0;i<6;i++){const x=document.createElement("input");x.maxLength=1;x.inputMode="numeric";x.setAttribute("aria-label","Digit "+(i+1));otp.appendChild(x)}
+otp.addEventListener("input",e=>{const x=e.target;x.value=x.value.replace(/\D/g,"");if(x.value&&x.nextElementSibling)x.nextElementSibling.focus()});
+otp.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!e.target.value&&e.target.previousElementSibling)e.target.previousElementSibling.focus()});
+otp.addEventListener("paste",e=>{const t=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,6);if(!t)return;e.preventDefault();[...otp.children].forEach((c,i)=>c.value=t[i]||"")});
+$("#verify").onclick=()=>{const v=[...otp.children].map(c=>c.value).join("");
+ if(v.length<6){$("#otpErr").textContent="Enter all 6 digits.";return}
+ if(v!=="472913"){$("#otpErr").textContent="That code isn’t right. Try again.";return}
+ $("#otpErr").textContent="";go("c:ok");setTimeout(()=>{go("c:gal");$("#gWelcome").hidden=false},1300)};
+function clearOtp(){[...otp.children].forEach(c=>c.value="");$("#otpErr").textContent=""}
+$("#resend").onclick=()=>{clearOtp();$("#otp input").focus();toast("A new code was sent.")};
+const W=[3,2,4,3,2,4,3,3,4,3,2,3];const jr=$("#jr");let cur=0;
+W.forEach((w,i)=>{const b=document.createElement("button");b.style.background=COL[i%8];b.style.setProperty("--w",w*80+"px");b.setAttribute("aria-label","Open photo "+(i+1));b.onclick=()=>openV(i);jr.appendChild(b)});
+function showV(){$("#vImg").style.background=COL[cur%8];$("#vCount").textContent=(cur+1)+" / 12";$("#vDl").textContent="Download"}
+function openV(i){cur=i;showV();$("#viewer").classList.add("on");$("#vClose").focus()}
+function closeV(){$("#viewer").classList.remove("on")}
+$("#vClose").onclick=closeV;$("#vPrev").onclick=()=>{cur=(cur+11)%12;showV()};$("#vNext").onclick=()=>{cur=(cur+1)%12;showV()};
+$("#vDl").onclick=()=>{$("#vDl").textContent="Downloaded";toast("Photo downloaded.")};
+document.addEventListener("keydown",e=>{if(!$("#viewer").classList.contains("on"))return;if(e.key==="Escape")closeV();if(e.key==="ArrowRight")$("#vNext").click();if(e.key==="ArrowLeft")$("#vPrev").click()});
+$("#dlAll").onclick=()=>$("#dlDlg").showModal();$("#dlNo").onclick=()=>$("#dlDlg").close();
+$("#dlYes").onclick=()=>{$("#dlDlg").close();const d=$("#dlProg");d.showModal();let p=0;$("#dlBar").style.width="0";$("#dlT").textContent="Preparing your download";$("#dlTxt").textContent="Preparing ZIP…";
+ const t=setInterval(()=>{p=Math.min(100,p+5);$("#dlBar").style.width=p+"%";if(p>=20){$("#dlT").textContent="Downloading";$("#dlTxt").textContent=p+"% of 1.2 GB"}
+  if(p>=100){clearInterval(t);$("#dlT").textContent="Download complete";$("#dlTxt").textContent="Your ZIP file is ready.";setTimeout(()=>{d.close();toast("Download complete.")},900)}},200)};
+go("p:login");
+</script>
+</body>
+</html>

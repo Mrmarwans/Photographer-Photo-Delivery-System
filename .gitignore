@@ -1,0 +1,16 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs & Environment
+*.log
+.env
+.env.*.local
+
+# Testing & Build outputs
+playwright-report/
+test-results/
+coverage/
