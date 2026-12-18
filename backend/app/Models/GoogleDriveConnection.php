@@ -21,6 +21,8 @@ class GoogleDriveConnection extends Model
     ];
 
     protected $casts = [
+        'access_token' => 'encrypted',
+        'refresh_token' => 'encrypted',
         'token_expires_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

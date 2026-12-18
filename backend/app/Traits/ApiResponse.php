@@ -92,4 +92,28 @@ trait ApiResponse
     {
         return response()->json(null, 204);
     }
+
+    /**
+     * Short alias for successResponse
+     * Tamil: successResponse-க்கான குறுகிய பெயர்
+     */
+    protected function success(
+        mixed $data = null,
+        string $message = 'Success',
+        int $statusCode = 200
+    ): JsonResponse {
+        return $this->successResponse($data, $message, $statusCode);
+    }
+
+    /**
+     * Short alias for errorResponse
+     * Tamil: errorResponse-க்கான குறுகிய பெயர்
+     */
+    protected function error(
+        string $message,
+        int $statusCode = 400,
+        mixed $errors = null
+    ): JsonResponse {
+        return $this->errorResponse($message, $statusCode, $errors);
+    }
 }

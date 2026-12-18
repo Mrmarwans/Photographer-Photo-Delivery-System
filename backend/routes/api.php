@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Photographer\CustomerController;
+use App\Http\Controllers\Photographer\GalleryController;
+use App\Http\Controllers\Photographer\GoogleDriveController;
 use App\Http\Controllers\Photographer\ProjectController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +28,12 @@ Route::prefix('auth')->group(function () {
     // Route::post('/customer/verify-otp', [CustomerAuthController::class, 'verifyOtp']);
 });
 
+// Google Drive OAuth callback (public endpoint - Google redirects here via browser)
+// Tamil: Browser redirect-ல் bearer token அனுப்ப முடியாது, so public route
+// Security: Uses encrypted state parameter to identify photographer
+Route::get('/photographer/google-drive/callback', [GoogleDriveController::class, 'handleCallback'])
+    ->middleware(['throttle:20,1']); // Rate limit: 20 requests per minute (higher than connect)
+
 // Authenticated routes (both photographer and customer)
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('auth')->group(function () {
@@ -43,7 +51,22 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
     
     // Project management (Phase 6)
     Route::apiResource('projects', ProjectController::class);
-    // Route::apiResource('projects', ProjectController::class);
+    
+    // Google Drive integration (Phase 7)
+    // Tamil: Google Drive connection management
+    Route::prefix('google-drive')->group(function () {
+        Route::get('/connect', [GoogleDriveController::class, 'initiateConnection'])
+            ->middleware(['throttle:10,1']); // Rate limit: 10 requests per minute
+        // Note: /callback is public route (defined above) - Google redirects browser there
+        Route::get('/status', [GoogleDriveController::class, 'connectionStatus']);
+        Route::delete('/disconnect', [GoogleDriveController::class, 'disconnect']);
+    });
+    
+    // Gallery management (Phase 8)
+    // Tamil: Gallery CRUD operations + publish/unpublish
+    Route::apiResource('galleries', GalleryController::class);
+    Route::post('/galleries/{gallery}/publish', [GalleryController::class, 'publish']);
+    Route::post('/galleries/{gallery}/unpublish', [GalleryController::class, 'unpublish']);
     
     // Google Drive integration (Phase 7)
     // Route::prefix('google-drive')->group(function () {

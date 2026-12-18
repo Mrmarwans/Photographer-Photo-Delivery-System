@@ -13,8 +13,7 @@ class GalleryDriveFolder extends Model
     protected $fillable = [
         'gallery_id',
         'drive_folder_id',
-        'drive_folder_name',
-        'drive_connection_id',
+        'folder_name',
     ];
 
     protected $casts = [
@@ -28,13 +27,5 @@ class GalleryDriveFolder extends Model
     public function gallery(): BelongsTo
     {
         return $this->belongsTo(Gallery::class);
-    }
-
-    /**
-     * Get the Google Drive connection used for this folder.
-     */
-    public function driveConnection(): BelongsTo
-    {
-        return $this->belongsTo(GoogleDriveConnection::class, 'drive_connection_id');
     }
 }

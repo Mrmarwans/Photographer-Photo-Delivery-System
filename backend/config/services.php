@@ -35,4 +35,32 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Google Drive Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Tamil: Google Drive-உடன் connect ஆக தேவையான credentials
+    | 
+    | These credentials are obtained from Google Cloud Console:
+    | 1. Go to: https://console.cloud.google.com/
+    | 2. Create a new project (or select existing)
+    | 3. Enable "Google Drive API"
+    | 4. Create OAuth 2.0 credentials (Web application)
+    | 5. Add redirect URI: {YOUR_APP_URL}/api/photographer/google-drive/callback
+    | 6. Copy Client ID and Client Secret to .env file
+    |
+    */
+    'google' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_DRIVE_REDIRECT_URI'),
+        
+        // OAuth 2.0 scopes (permissions we're requesting)
+        // Tamil: நாம் கேட்கும் permissions
+        'scopes' => [
+            'https://www.googleapis.com/auth/drive.file', // Create and manage files created by this app
+        ],
+    ],
+
 ];
