@@ -9,6 +9,7 @@ use Google\Client as GoogleClient;
 use Google\Service\Drive as GoogleDrive;
 use Google\Service\Drive\DriveFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Google Drive Service
@@ -482,5 +483,278 @@ class GoogleDriveService
             'has_root_folder' => !is_null($this->connection->root_folder_id),
             'root_folder_id' => $this->connection->root_folder_id,
         ];
+    }
+
+    /**
+     * Upload a photo to gallery's Google Drive folder
+     * Tamil: Photo-ஐ gallery-ன் Drive folder-ல் upload பண்ணு
+     * 
+     * @param int $photographerId
+     * @param string $galleryFolderId - Google Drive folder ID
+     * @param string $filePath - Path to temp file
+     * @param string $filename - Original filename
+     * @return array ['file_id', 'web_view_link', 'thumbnail_link', 'size', 'mime_type']
+     * @throws GoogleDriveException
+     */
+    public function uploadPhotoToGallery(int $photographerId, string $galleryFolderId, string $filePath, string $filename): array
+    {
+        try {
+            // Load photographer's connection
+            $photographer = User::findOrFail($photographerId);
+            $this->loadConnection($photographer);
+
+            // Ensure token is valid
+            $this->refreshTokenIfNeeded();
+
+            // Create file metadata
+            $fileMetadata = new DriveFile([
+                'name' => $filename,
+                'parents' => [$galleryFolderId],
+            ]);
+
+            // Get actual file path from Laravel storage
+            $realPath = Storage::path($filePath);
+            
+            // Check if file exists
+            if (!file_exists($realPath)) {
+                throw new GoogleDriveException(
+                    "Temporary file not found: {$filePath}. File may have been deleted or upload timed out."
+                );
+            }
+
+            // Upload file
+            $file = $this->service->files->create(
+                $fileMetadata,
+                [
+                    'data' => file_get_contents($realPath),
+                    'mimeType' => mime_content_type($realPath),
+                    'uploadType' => 'multipart',
+                    'fields' => 'id, name, size, mimeType, webViewLink, thumbnailLink, imageMediaMetadata',
+                ]
+            );
+
+            Log::info('Photo uploaded to Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $file->id,
+                'filename' => $filename,
+                'gallery_folder_id' => $galleryFolderId,
+            ]);
+
+            return [
+                'file_id' => $file->id,
+                'web_view_link' => $file->webViewLink ?? null,
+                'thumbnail_link' => $file->thumbnailLink ?? $this->getThumbnailLink($file->id),
+                'size' => (int) $file->size,
+                'mime_type' => $file->mimeType,
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Failed to upload photo to Google Drive', [
+                'photographer_id' => $photographerId,
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new GoogleDriveException(
+                'Failed to upload photo to Google Drive: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
+    }
+
+    /**
+     * Get file metadata from Google Drive including image dimensions
+     * Tamil: Drive file-ன் metadata-ஐ எடுத்து, image dimensions உட்பட
+     * 
+     * @param int $photographerId
+     * @param string $fileId
+     * @return array ['name', 'size', 'mime_type', 'width', 'height', 'thumbnail_link']
+     * @throws GoogleDriveException
+     */
+    public function getFileMetadata(int $photographerId, string $fileId): array
+    {
+        try {
+            // Load photographer's connection
+            $photographer = User::findOrFail($photographerId);
+            $this->loadConnection($photographer);
+
+            // Ensure token is valid
+            $this->refreshTokenIfNeeded();
+
+            // Get file metadata with image metadata
+            $file = $this->service->files->get($fileId, [
+                'fields' => 'id, name, size, mimeType, webViewLink, thumbnailLink, imageMediaMetadata',
+            ]);
+
+            $imageMetadata = $file->imageMediaMetadata ?? null;
+
+            return [
+                'name' => $file->name,
+                'size' => (int) $file->size,
+                'mime_type' => $file->mimeType,
+                'width' => $imageMetadata->width ?? null,
+                'height' => $imageMetadata->height ?? null,
+                'thumbnail_link' => $file->thumbnailLink ?? $this->getThumbnailLink($fileId),
+            ];
+
+        } catch (\Exception $e) {
+            Log::error('Failed to get file metadata from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new GoogleDriveException(
+                'Failed to get file metadata: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
+    }
+
+    /**
+     * Delete a file from Google Drive
+     * Tamil: Drive-லிருந்து file-ஐ delete பண்ணு
+     * 
+     * @param int $photographerId
+     * @param string $fileId
+     * @return bool
+     * @throws GoogleDriveException
+     */
+    public function deleteFile(int $photographerId, string $fileId): bool
+    {
+        try {
+            // Load photographer's connection
+            $photographer = User::findOrFail($photographerId);
+            $this->loadConnection($photographer);
+
+            // Ensure token is valid
+            $this->refreshTokenIfNeeded();
+
+            // Delete file from Drive
+            $this->service->files->delete($fileId);
+
+            Log::info('File deleted from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+            ]);
+
+            return true;
+
+        } catch (\Exception $e) {
+            Log::error('Failed to delete file from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new GoogleDriveException(
+                'Failed to delete file: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
+    }
+
+    /**
+     * Generate thumbnail URL for a Drive file
+     * Tamil: Drive file-க்கு thumbnail URL generate பண்ணு
+     * 
+     * @param string $fileId
+     * @param int $size - Thumbnail size (default 400px)
+     * @return string
+     */
+    public function getThumbnailLink(string $fileId, int $size = 400): string
+    {
+        return "https://drive.google.com/thumbnail?id={$fileId}&sz=s{$size}";
+    }
+
+    /**
+     * Batch upload multiple photos to Google Drive (High-performance)
+     * Tamil: Multiple photos-ஐ ஒரே நேரத்தில் upload பண்ணு (10x faster!)
+     * 
+     * @param int $photographerId
+     * @param string $galleryFolderId
+     * @param array $files - Array of ['file_path' => path, 'filename' => name]
+     * @return array - Results for each file
+     * @throws GoogleDriveException
+     */
+    public function batchUploadPhotos(int $photographerId, string $galleryFolderId, array $files): array
+    {
+        try {
+            // Load photographer's connection
+            $photographer = User::findOrFail($photographerId);
+            $this->loadConnection($photographer);
+
+            // Ensure token is valid
+            $this->refreshTokenIfNeeded();
+
+            // Google Drive Batch API supports up to 100 requests per batch
+            $results = [];
+            $chunks = array_chunk($files, 100);
+
+            foreach ($chunks as $chunk) {
+                $batch = $this->service->createBatch();
+
+                foreach ($chunk as $index => $fileData) {
+                    $realPath = Storage::path($fileData['file_path']);
+                    
+                    $fileMetadata = new DriveFile([
+                        'name' => $fileData['filename'],
+                        'parents' => [$galleryFolderId],
+                    ]);
+
+                    $request = $this->service->files->create(
+                        $fileMetadata,
+                        [
+                            'data' => file_get_contents($realPath),
+                            'mimeType' => mime_content_type($realPath),
+                            'uploadType' => 'multipart',
+                            'fields' => 'id, name, size, mimeType, webViewLink, thumbnailLink',
+                        ]
+                    );
+
+                    $batch->add($request, 'file-' . $index);
+                }
+
+                // Execute batch upload
+                $batchResults = $batch->execute();
+
+                // Process results
+                foreach ($batchResults as $key => $file) {
+                    if ($file instanceof DriveFile) {
+                        $results[] = [
+                            'success' => true,
+                            'file_id' => $file->id,
+                            'web_view_link' => $file->webViewLink ?? null,
+                            'thumbnail_link' => $file->thumbnailLink ?? $this->getThumbnailLink($file->id),
+                            'size' => (int) $file->size,
+                            'mime_type' => $file->mimeType,
+                        ];
+                    } else {
+                        $results[] = [
+                            'success' => false,
+                            'error' => 'Upload failed',
+                        ];
+                    }
+                }
+            }
+
+            Log::info('Batch photo upload completed', [
+                'photographer_id' => $photographerId,
+                'total_files' => count($files),
+                'successful' => count(array_filter($results, fn($r) => $r['success'] ?? false)),
+            ]);
+
+            return $results;
+
+        } catch (\Exception $e) {
+            Log::error('Batch upload failed', [
+                'photographer_id' => $photographerId,
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new GoogleDriveException(
+                'Batch upload failed: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
     }
 }

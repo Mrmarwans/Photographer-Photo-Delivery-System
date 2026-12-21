@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Photographer\CustomerController;
 use App\Http\Controllers\Photographer\GalleryController;
 use App\Http\Controllers\Photographer\GoogleDriveController;
+use App\Http\Controllers\Photographer\PhotoController;
 use App\Http\Controllers\Photographer\ProjectController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,7 +54,7 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
     Route::apiResource('projects', ProjectController::class);
     
     // Google Drive integration (Phase 7)
-    // Tamil: Google Drive connection management
+    // Tamil: Google Drive connection management 
     Route::prefix('google-drive')->group(function () {
         Route::get('/connect', [GoogleDriveController::class, 'initiateConnection'])
             ->middleware(['throttle:10,1']); // Rate limit: 10 requests per minute
@@ -68,27 +69,22 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
     Route::post('/galleries/{gallery}/publish', [GalleryController::class, 'publish']);
     Route::post('/galleries/{gallery}/unpublish', [GalleryController::class, 'unpublish']);
     
-    // Google Drive integration (Phase 7)
-    // Route::prefix('google-drive')->group(function () {
-    //     Route::get('/connect', [GoogleDriveController::class, 'initiateConnection']);
-    //     Route::get('/callback', [GoogleDriveController::class, 'handleCallback']);
-    //     Route::get('/status', [GoogleDriveController::class, 'connectionStatus']);
-    //     Route::delete('/disconnect', [GoogleDriveController::class, 'disconnect']);
-    // });
-    
-    // Gallery management (Phase 8)
-    // Route::apiResource('galleries', GalleryController::class);
-    // Route::post('/galleries/{gallery}/publish', [GalleryController::class, 'publish']);
-    // Route::post('/galleries/{gallery}/unpublish', [GalleryController::class, 'unpublish']);
-    
     // Photo upload and management (Phase 9)
-    // Route::prefix('galleries/{gallery}/photos')->group(function () {
-    //     Route::get('/', [PhotoController::class, 'index']);
-    //     Route::post('/upload', [PhotoController::class, 'upload']);
-    //     Route::get('/{photo}', [PhotoController::class, 'show']);
-    //     Route::delete('/{photo}', [PhotoController::class, 'destroy']);
-    //     Route::get('/status', [PhotoController::class, 'uploadStatus']);
-    // });
+    // Tamil: Photo CRUD operations with high-performance queue-based upload (1-300 photos)
+    Route::prefix('galleries/{gallery}/photos')->group(function () {
+        Route::get('/', [PhotoController::class, 'index'])->name('photographer.photos.index');
+        Route::post('/', [PhotoController::class, 'store'])->name('photographer.photos.store')
+            ->middleware(['throttle:60,1']); // Max 60 uploads per minute (testing)
+        Route::get('/status', [PhotoController::class, 'status'])->name('photographer.photos.status');
+        Route::post('/reorder', [PhotoController::class, 'reorder'])->name('photographer.photos.reorder');
+    });
+    
+    Route::prefix('photos')->group(function () {
+        Route::get('/{photo}', [PhotoController::class, 'show'])->name('photographer.photos.show');
+        Route::put('/{photo}', [PhotoController::class, 'update'])->name('photographer.photos.update');
+        Route::delete('/{photo}', [PhotoController::class, 'destroy'])->name('photographer.photos.destroy');
+        Route::get('/{photo}/download', [PhotoController::class, 'download'])->name('photographer.photos.download');
+    });
     
     // Gallery access management
     // Route::prefix('galleries/{gallery}/access')->group(function () {

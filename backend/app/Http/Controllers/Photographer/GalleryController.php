@@ -261,9 +261,15 @@ class GalleryController extends Controller
             
             DB::beginTransaction();
             
-            // Note: We don't delete the Drive folder
+            // Delete Drive folder record first (to avoid foreign key constraint)
+            // Tamil: Foreign key constraint avoid பண்ண முதல்ல Drive folder record delete
+            if ($gallery->driveFolder) {
+                $gallery->driveFolder->delete();
+            }
+            
+            // Note: We don't delete the actual Drive folder in Google Drive
             // Photos remain safe in Drive even if gallery record is deleted
-            // Tamil: Drive folder-ஐ delete பண்ணாம gallery record மட்டும் delete
+            // Tamil: Google Drive-ல் folder-ஐ delete பண்ணாம gallery record மட்டும் delete
             
             $gallery->delete();
             
