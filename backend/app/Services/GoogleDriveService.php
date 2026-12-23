@@ -757,4 +757,57 @@ class GoogleDriveService
             );
         }
     }
+
+    /**
+     * Download a file from Google Drive
+     * Tamil: Google Drive-லிருந்து file-ஐ download பண்ணு
+     * 
+     * @param int $photographerId - Owner of the Drive connection
+     * @param string $fileId - Google Drive file ID
+     * @return string - File content as binary string
+     * @throws GoogleDriveException
+     */
+    public function downloadFile(int $photographerId, string $fileId): string
+    {
+        try {
+            // Load photographer's connection
+            $photographer = User::findOrFail($photographerId);
+            $this->loadConnection($photographer);
+
+            // Ensure token is valid
+            $this->refreshTokenIfNeeded();
+
+            Log::info('Downloading file from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+            ]);
+
+            // Download file content
+            $response = $this->service->files->get($fileId, [
+                'alt' => 'media',
+            ]);
+
+            $content = $response->getBody()->getContents();
+
+            Log::info('File downloaded from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+                'size_bytes' => strlen($content),
+            ]);
+
+            return $content;
+
+        } catch (\Exception $e) {
+            Log::error('Failed to download file from Google Drive', [
+                'photographer_id' => $photographerId,
+                'file_id' => $fileId,
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new GoogleDriveException(
+                'Failed to download file: ' . $e->getMessage(),
+                previous: $e
+            );
+        }
+    }
 }

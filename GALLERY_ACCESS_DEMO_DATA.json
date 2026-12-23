@@ -1,0 +1,133 @@
+{
+  "gallery_access": [
+    {
+      "id": 1,
+      "gallery_id": 1,
+      "customer_id": 1,
+      "status": "active",
+      "granted_at": "2024-01-15 10:30:00",
+      "revoked_at": null
+    },
+    {
+      "id": 2,
+      "gallery_id": 2,
+      "customer_id": 1,
+      "status": "active",
+      "granted_at": "2024-01-20 14:45:00",
+      "revoked_at": null
+    },
+    {
+      "id": 3,
+      "gallery_id": 1,
+      "customer_id": 2,
+      "status": "active",
+      "granted_at": "2024-01-15 10:30:00",
+      "revoked_at": null
+    },
+    {
+      "id": 4,
+      "gallery_id": 3,
+      "customer_id": 2,
+      "status": "active",
+      "granted_at": "2024-02-01 09:00:00",
+      "revoked_at": null
+    },
+    {
+      "id": 5,
+      "gallery_id": 2,
+      "customer_id": 3,
+      "status": "revoked",
+      "granted_at": "2024-01-20 14:45:00",
+      "revoked_at": "2024-02-10 16:20:00"
+    },
+    {
+      "id": 6,
+      "gallery_id": 4,
+      "customer_id": 3,
+      "status": "active",
+      "granted_at": "2024-02-05 11:15:00",
+      "revoked_at": null
+    },
+    {
+      "id": 7,
+      "gallery_id": 5,
+      "customer_id": 4,
+      "status": "active",
+      "granted_at": "2024-02-10 13:30:00",
+      "revoked_at": null
+    },
+    {
+      "id": 8,
+      "gallery_id": 1,
+      "customer_id": 5,
+      "status": "active",
+      "granted_at": "2024-01-15 10:30:00",
+      "revoked_at": null
+    },
+    {
+      "id": 9,
+      "gallery_id": 6,
+      "customer_id": 5,
+      "status": "revoked",
+      "granted_at": "2024-02-15 08:00:00",
+      "revoked_at": "2024-02-20 10:45:00"
+    },
+    {
+      "id": 10,
+      "gallery_id": 3,
+      "customer_id": 6,
+      "status": "active",
+      "granted_at": "2024-02-01 09:00:00",
+      "revoked_at": null
+    },
+    {
+      "id": 11,
+      "gallery_id": 4,
+      "customer_id": 7,
+      "status": "active",
+      "granted_at": "2024-02-05 11:15:00",
+      "revoked_at": null
+    },
+    {
+      "id": 12,
+      "gallery_id": 5,
+      "customer_id": 8,
+      "status": "active",
+      "granted_at": "2024-02-10 13:30:00",
+      "revoked_at": null
+    }
+  ],
+  "scenarios": {
+    "single_gallery_multiple_customers": {
+      "description": "Gallery 1 has 3 customers with access",
+      "gallery_id": 1,
+      "customers": [1, 2, 5]
+    },
+    "single_customer_multiple_galleries": {
+      "description": "Customer 1 has access to 2 galleries",
+      "customer_id": 1,
+      "galleries": [1, 2]
+    },
+    "revoked_access": {
+      "description": "Customer 3 had access to Gallery 2 but it was revoked",
+      "gallery_id": 2,
+      "customer_id": 3,
+      "status": "revoked",
+      "revoked_at": "2024-02-10 16:20:00"
+    },
+    "active_access": {
+      "description": "Customer 4 has active access to Gallery 5",
+      "gallery_id": 5,
+      "customer_id": 4,
+      "status": "active"
+    }
+  },
+  "notes": {
+    "status_values": [
+      "active - Customer currently has access",
+      "revoked - Access was removed"
+    ],
+    "granted_at": "Timestamp when access was first granted",
+    "revoked_at": "Timestamp when access was removed (null if still active)"
+  }
+}

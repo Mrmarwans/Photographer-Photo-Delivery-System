@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import {
-  CustomerFoundationView,
-  CustomerShell,
-} from '@/features/customer/CustomerShell'
+import { CustomerShell } from '@/features/customer/CustomerShell'
+import { CustomerLoginPage } from '@/features/customer/auth/CustomerLoginPage'
+import { CustomerVerifyOtpPage } from '@/features/customer/auth/CustomerVerifyOtpPage'
+import { CustomerVerifiedPage } from '@/features/customer/auth/CustomerVerifiedPage'
+import { CustomerDashboardPage } from '@/features/customer/CustomerDashboardPage'
+import { CustomerGalleryViewPage } from '@/features/customer/galleries/CustomerGalleryViewPage'
 import { LoginPage } from '@/features/photographer/auth/LoginPage'
 import { RequireAuth } from '@/features/photographer/auth/RequireAuth'
 import { CustomersPage } from '@/features/photographer/customers/CustomersPage'
@@ -23,7 +25,12 @@ export function AppRouter() {
         </Route>
       </Route>
       <Route path="/gallery" element={<CustomerShell />}>
-        <Route index element={<CustomerFoundationView />} />
+        <Route index element={<Navigate to="login" replace />} />
+        <Route path="login" element={<CustomerLoginPage />} />
+        <Route path="verify-otp" element={<CustomerVerifyOtpPage />} />
+        <Route path="verified" element={<CustomerVerifiedPage />} />
+        <Route path="dashboard" element={<CustomerDashboardPage />} />
+        <Route path="view/:galleryId" element={<CustomerGalleryViewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/studio" replace />} />
     </Routes>
