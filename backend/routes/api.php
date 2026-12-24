@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Customer\AuthController as CustomerAuthController;
+use App\Http\Controllers\Customer\DownloadController as CustomerDownloadController;
+use App\Http\Controllers\Customer\GalleryController as CustomerGalleryController;
 use App\Http\Controllers\Photographer\CustomerController;
 use App\Http\Controllers\Photographer\GalleryController;
 use App\Http\Controllers\Photographer\GoogleDriveController;
@@ -23,10 +26,16 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     // Photographer authentication
     Route::post('/login', [AuthController::class, 'login']);
-    
-    // Customer OTP authentication (Phase 10)
-    // Route::post('/customer/request-otp', [CustomerAuthController::class, 'requestOtp']);
-    // Route::post('/customer/verify-otp', [CustomerAuthController::class, 'verifyOtp']);
+});
+
+// Customer OTP authentication (Phase 10)
+Route::prefix('customer/auth')->group(function () {
+    Route::post('/request-otp', [CustomerAuthController::class, 'requestOtp'])
+        ->middleware(['throttle:5,1']); // 5 requests per minute
+    Route::post('/verify-otp', [CustomerAuthController::class, 'verifyOtp'])
+        ->middleware(['throttle:10,1']); // 10 requests per minute
+    Route::post('/resend-otp', [CustomerAuthController::class, 'resendOtp'])
+        ->middleware(['throttle:3,1']); // 3 requests per minute
 });
 
 // Google Drive OAuth callback (public endpoint - Google redirects here via browser)
@@ -86,12 +95,15 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
         Route::get('/{photo}/download', [PhotoController::class, 'download'])->name('photographer.photos.download');
     });
     
-    // Gallery access management
-    // Route::prefix('galleries/{gallery}/access')->group(function () {
-    //     Route::get('/', [GalleryAccessController::class, 'index']);
-    //     Route::post('/grant', [GalleryAccessController::class, 'grant']);
-    //     Route::post('/revoke', [GalleryAccessController::class, 'revoke']);
-    // });
+    // Gallery access management (Phase 13)
+    Route::prefix('galleries/{gallery}/access')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'index']);
+        Route::get('/available', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'availableCustomers']);
+        Route::post('/', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'grant']);
+        Route::delete('/{customer}', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'revoke']);
+        Route::post('/bulk-grant', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'bulkGrant']);
+        Route::post('/bulk-revoke', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'bulkRevoke']);
+    });
     
     // Gallery invitations
     // Route::post('/galleries/{gallery}/invite', [GalleryInvitationController::class, 'send']);
@@ -102,15 +114,22 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
 
 // Customer protected routes
 Route::prefix('customer')->middleware(['auth:sanctum', 'customer'])->group(function () {
+    // Customer authentication
+    Route::post('/auth/logout', [CustomerAuthController::class, 'logout']);
+    Route::get('/auth/me', [CustomerAuthController::class, 'me']);
+    
     // Customer gallery access (Phase 11)
-    // Route::get('/galleries', [CustomerGalleryController::class, 'index']);
-    // Route::get('/galleries/{gallery}', [CustomerGalleryController::class, 'show']);
-    // Route::get('/galleries/{gallery}/photos', [CustomerGalleryController::class, 'photos']);
+    Route::get('/galleries', [CustomerGalleryController::class, 'index']);
+    Route::get('/galleries/{gallery}', [CustomerGalleryController::class, 'show']);
+    Route::get('/galleries/{gallery}/photos', [CustomerGalleryController::class, 'photos']);
     
     // Photo downloads (Phase 12)
-    // Route::get('/galleries/{gallery}/photos/{photo}/download', [CustomerDownloadController::class, 'downloadPhoto']);
-    // Route::get('/galleries/{gallery}/download-zip', [CustomerDownloadController::class, 'downloadGallery']);
+    Route::get('/galleries/{gallery}/photos/{photo}/download', [CustomerDownloadController::class, 'downloadPhoto']);
+    Route::get('/galleries/{gallery}/download-zip', [CustomerDownloadController::class, 'downloadGallery']);
 });
+
+// Thumbnail proxy - accepts token in query string for <img> tags
+Route::get('/customer/galleries/{gallery}/photos/{photo}/thumbnail', [CustomerDownloadController::class, 'proxyThumbnail']);
 
 // Health check
 Route::get('/health', function () {

@@ -60,6 +60,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the customer profile if this user is a customer.
+     */
+    public function customer(): HasOne
+    {
+        return $this->hasOne(Customer::class, 'user_id');
+    }
+
+    /**
      * Get all projects belonging to this photographer.
      */
     public function projects(): HasMany

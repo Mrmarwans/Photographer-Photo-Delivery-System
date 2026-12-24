@@ -5,7 +5,12 @@ import { authToken } from '@/lib/api'
  * Prototype navigation: Dashboard, Customers, Projects, Google Drive.
  * Only screens that exist are listed; the rest are added in their own phases.
  */
-const NAV_ITEMS = [{ to: '/studio/customers', label: 'Customers' }]
+const NAV_ITEMS = [
+  { to: '/studio/customers', label: 'Customers' },
+  { to: '/studio/projects', label: 'Projects' },
+  { to: '/studio/galleries', label: 'Galleries' },
+  { to: '/studio/settings/google-drive', label: 'Settings' },
+]
 
 export function PhotographerShell() {
   const signedIn = authToken.get() !== null

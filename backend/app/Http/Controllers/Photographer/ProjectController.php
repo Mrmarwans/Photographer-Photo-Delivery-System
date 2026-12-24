@@ -29,6 +29,7 @@ class ProjectController extends Controller
         $status = $request->input('status');
         $customerId = $request->input('customer_id');
         $search = $request->input('search');
+        $withoutGallery = $request->input('without_gallery');
 
         $query = Project::with(['customer.user', 'gallery'])
             ->where('photographer_id', $request->user()->id);
@@ -46,6 +47,11 @@ class ProjectController extends Controller
         // Search by project name
         if ($search) {
             $query->where('name', 'like', "%{$search}%");
+        }
+
+        // Filter projects without galleries
+        if ($withoutGallery) {
+            $query->whereDoesntHave('gallery');
         }
 
         // Sort by most recent first

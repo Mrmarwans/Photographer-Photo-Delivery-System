@@ -1,0 +1,588 @@
+{
+	"info": {
+		"_postman_id": "phase-13-gallery-management",
+		"name": "Phase 13 - Gallery Management",
+		"description": "Test gallery access management and gallery editing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Login as Photographer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"photographer_token\", jsonData.data.token);",
+									"    console.log(\"Token saved:\", jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"photographer@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Gallery Update",
+			"item": [
+				{
+					"name": "Update Gallery Details",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Updated Gallery Title\",\n  \"description\": \"This is an updated description for testing Phase 13\",\n  \"status\": \"published\",\n  \"allow_downloads\": true,\n  \"expires_at\": \"2024-12-31T23:59:59Z\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Gallery Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Gallery Access - View",
+			"item": [
+				{
+					"name": "Get Gallery Access List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has access list\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data).to.have.property('access_list');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Available Customers",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has customers list\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data).to.have.property('customers');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access/available",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access", "available"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. Gallery Access - Grant",
+			"item": [
+				{
+					"name": "Grant Access to Single Customer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 or 200\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test(\"Access granted successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data.status).to.eql('active');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_id\": {{customer_id}}\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Bulk Grant Access",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Bulk grant completed\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data.summary).to.have.property('newly_granted');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_ids\": [1, 2, 3]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access/bulk-grant",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access", "bulk-grant"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "5. Gallery Access - Revoke",
+			"item": [
+				{
+					"name": "Revoke Access from Customer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Access revoked successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data.status).to.eql('revoked');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access/{{customer_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access", "{{customer_id}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Bulk Revoke Access",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Bulk revoke completed\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"    pm.expect(jsonData.data.summary).to.have.property('revoked_count');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_ids\": [1, 2]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access/bulk-revoke",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access", "bulk-revoke"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "6. Customer Access Verification",
+			"item": [
+				{
+					"name": "Customer Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"customer_token\", jsonData.data.token);",
+									"    console.log(\"Customer token saved:\", jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"marwanrj310@gmail.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/customer/auth/request-otp",
+							"host": ["{{base_url}}"],
+							"path": ["customer", "auth", "request-otp"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Customer View Gallery (Should Work)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/customer/galleries/{{gallery_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["customer", "galleries", "{{gallery_id}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Customer View Gallery After Revoke (Should Fail 403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"pm.test(\"Access denied message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(false);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{customer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/customer/galleries/{{gallery_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["customer", "galleries", "{{gallery_id}}"]
+						},
+						"description": "Run this AFTER revoking customer access to verify 403 error"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "7. Security Tests",
+			"item": [
+				{
+					"name": "Unauthorized - No Token (Should Fail 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Unauthorized Gallery Access (Should Fail 403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 403\", function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/999/access",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "999", "access"]
+						},
+						"description": "Try to access another photographer's gallery (ID 999 doesn't belong to test photographer)"
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid Customer ID (Should Fail 422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 422 or 404\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{photographer_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_id\": 99999\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/photographer/galleries/{{gallery_id}}/access",
+							"host": ["{{base_url}}"],
+							"path": ["photographer", "galleries", "{{gallery_id}}", "access"]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "gallery_id",
+			"value": "2",
+			"type": "string"
+		},
+		{
+			"key": "customer_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "photographer_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "customer_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
