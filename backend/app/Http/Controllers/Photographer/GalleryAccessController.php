@@ -33,7 +33,7 @@ class GalleryAccessController extends Controller
 
         // Get all customers with access to this gallery (active and revoked)
         $galleryAccess = GalleryAccess::where('gallery_id', $gallery->id)
-            ->with(['customer:id,name,email,phone'])
+            ->with(['customer.user:id,name,email', 'customer:id,user_id,phone'])
             ->orderBy('granted_at', 'desc')
             ->get();
 
@@ -42,8 +42,8 @@ class GalleryAccessController extends Controller
                 'id' => $access->id,
                 'customer' => [
                     'id' => $access->customer->id,
-                    'name' => $access->customer->name,
-                    'email' => $access->customer->email,
+                    'name' => $access->customer->user->name,
+                    'email' => $access->customer->user->email,
                     'phone' => $access->customer->phone,
                 ],
                 'status' => $access->status,
@@ -164,11 +164,11 @@ class GalleryAccessController extends Controller
     /**
      * Revoke access for a customer
      * 
-     * @param Request $request
      * @param Gallery $gallery
+     * @param Customer $customer
      * @return JsonResponse
      */
-    public function revoke(Request $request, Gallery $gallery): JsonResponse
+    public function revoke(Gallery $gallery, Customer $customer): JsonResponse
     {
         // Authorization: Verify photographer owns this gallery
         $photographerId = auth()->id();
@@ -180,18 +180,15 @@ class GalleryAccessController extends Controller
             ], 403);
         }
 
-        // Validate request
-        $validated = $request->validate([
-            'customer_id' => [
-                'required',
-                'integer',
-                Rule::exists('customers', 'id')->where(function ($query) use ($photographerId) {
-                    $query->where('photographer_id', $photographerId);
-                }),
-            ],
-        ]);
+        // Verify customer belongs to photographer
+        if ($customer->photographer_id !== $photographerId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized: This customer does not belong to you',
+            ], 403);
+        }
 
-        $customerId = $validated['customer_id'];
+        $customerId = $customer->id;
 
         // Find active access
         $access = GalleryAccess::where('gallery_id', $gallery->id)
@@ -255,7 +252,8 @@ class GalleryAccessController extends Controller
 
         // Get all photographer's customers
         $allCustomers = Customer::where('photographer_id', $photographerId)
-            ->select('id', 'name', 'email', 'phone')
+            ->with('user:id,name,email')
+            ->select('id', 'user_id', 'phone')
             ->get();
 
         // Get customers with active access to this gallery
@@ -266,13 +264,23 @@ class GalleryAccessController extends Controller
         // Filter out customers who already have access
         $availableCustomers = $allCustomers->whereNotIn('id', $customersWithAccess)->values();
 
+        // Format customer data
+        $formattedCustomers = $availableCustomers->map(function ($customer) {
+            return [
+                'id' => $customer->id,
+                'name' => $customer->user->name,
+                'email' => $customer->user->email,
+                'phone' => $customer->phone,
+            ];
+        });
+
         return response()->json([
             'success' => true,
             'data' => [
                 'gallery_id' => $gallery->id,
                 'gallery_name' => $gallery->name,
                 'total_available' => $availableCustomers->count(),
-                'customers' => $availableCustomers,
+                'customers' => $formattedCustomers,
             ],
         ], 200);
     }

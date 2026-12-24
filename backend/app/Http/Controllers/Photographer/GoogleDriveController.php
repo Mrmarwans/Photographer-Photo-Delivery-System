@@ -79,11 +79,12 @@ class GoogleDriveController extends Controller
      * Uses encrypted state parameter to identify photographer
      * 
      * Exchanges authorization code for access tokens and stores them
+     * Then redirects browser back to frontend callback page
      * 
      * @param Request $request
-     * @return JsonResponse
+     * @return \Illuminate\Http\RedirectResponse
      */
-    public function handleCallback(Request $request): JsonResponse
+    public function handleCallback(Request $request)
     {
         try {
             // Validate input parameters (security: prevent large payloads)
@@ -108,7 +109,8 @@ class GoogleDriveController extends Controller
                     'description' => $errorDescription,
                 ]);
                 
-                return $this->error($errorDescription, 403);
+                // Redirect to frontend with error
+                return redirect(config('app.frontend_url') . '/studio/settings/google-drive/callback?error=' . urlencode($errorDescription));
             }
             
             // Verify state and get photographer ID
@@ -137,31 +139,25 @@ class GoogleDriveController extends Controller
                 'root_folder_id' => $rootFolder->id,
             ]);
             
-            return $this->success([
-                'connection' => [
-                    'is_connected' => true,
-                    'connected_at' => $connection->created_at->toIso8601String(),
-                    'token_expires_at' => $connection->token_expires_at->toIso8601String(),
-                ],
-                'root_folder' => [
-                    'id' => $rootFolder->id,
-                    'name' => $rootFolder->name,
-                    'web_view_link' => $rootFolder->webViewLink,
-                    'created_at' => $rootFolder->createdTime,
-                ],
-            ], 'Google Drive connected successfully');
+            // Redirect to frontend callback page with success
+            return redirect(config('app.frontend_url') . '/studio/settings/google-drive/callback?success=1');
+            
         } catch (GoogleDriveException $e) {
-            return $this->error($e->getMessage(), $e->getCode());
+            Log::error('Google Drive callback failed', [
+                'error' => $e->getMessage(),
+            ]);
+            
+            // Redirect to frontend with error
+            return redirect(config('app.frontend_url') . '/studio/settings/google-drive/callback?error=' . urlencode($e->getMessage()));
+            
         } catch (\Exception $e) {
             Log::error('Google Drive callback failed', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
             
-            return $this->error(
-                'Failed to complete Google Drive connection',
-                500
-            );
+            // Redirect to frontend with error
+            return redirect(config('app.frontend_url') . '/studio/settings/google-drive/callback?error=' . urlencode('Failed to complete Google Drive connection'));
         }
     }
 

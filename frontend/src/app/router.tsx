@@ -9,6 +9,12 @@ import { LoginPage } from '@/features/photographer/auth/LoginPage'
 import { RequireAuth } from '@/features/photographer/auth/RequireAuth'
 import { CustomersPage } from '@/features/photographer/customers/CustomersPage'
 import { NewCustomerPage } from '@/features/photographer/customers/NewCustomerPage'
+import { ProjectsPage } from '@/features/photographer/projects/ProjectsPage'
+import { ProjectDetailPage } from '@/features/photographer/projects/ProjectDetailPage'
+import { GalleriesPage } from '@/features/photographer/galleries/GalleriesPage'
+import { GalleryDetailPage } from '@/features/photographer/galleries/GalleryDetailPage'
+import { GoogleDriveSettingsPage } from '@/features/photographer/settings/GoogleDriveSettingsPage'
+import { GoogleDriveCallbackPage } from '@/features/photographer/settings/GoogleDriveCallbackPage'
 import { PhotographerShell } from '@/features/photographer/PhotographerShell'
 
 export function AppRouter() {
@@ -22,6 +28,12 @@ export function AppRouter() {
           <Route index element={<Navigate to="customers" replace />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/new" element={<NewCustomerPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectDetailPage />} />
+          <Route path="galleries" element={<GalleriesPage />} />
+          <Route path="galleries/:galleryId" element={<GalleryDetailPage />} />
+          <Route path="settings/google-drive" element={<GoogleDriveSettingsPage />} />
+          <Route path="settings/google-drive/callback" element={<GoogleDriveCallbackPage />} />
         </Route>
       </Route>
       <Route path="/gallery" element={<CustomerShell />}>

@@ -95,12 +95,15 @@ Route::prefix('photographer')->middleware(['auth:sanctum', 'photographer'])->gro
         Route::get('/{photo}/download', [PhotoController::class, 'download'])->name('photographer.photos.download');
     });
     
-    // Gallery access management
-    // Route::prefix('galleries/{gallery}/access')->group(function () {
-    //     Route::get('/', [GalleryAccessController::class, 'index']);
-    //     Route::post('/grant', [GalleryAccessController::class, 'grant']);
-    //     Route::post('/revoke', [GalleryAccessController::class, 'revoke']);
-    // });
+    // Gallery access management (Phase 13)
+    Route::prefix('galleries/{gallery}/access')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'index']);
+        Route::get('/available', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'availableCustomers']);
+        Route::post('/', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'grant']);
+        Route::delete('/{customer}', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'revoke']);
+        Route::post('/bulk-grant', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'bulkGrant']);
+        Route::post('/bulk-revoke', [\App\Http\Controllers\Photographer\GalleryAccessController::class, 'bulkRevoke']);
+    });
     
     // Gallery invitations
     // Route::post('/galleries/{gallery}/invite', [GalleryInvitationController::class, 'send']);
